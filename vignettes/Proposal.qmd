@@ -1,8 +1,13 @@
 ---
-title: "project_plan"
+title: "BST260 Final Project Proposal"
+subtitle: "Health patterns in individuals and across US states"
 author: "Kenneth Tan"
-format: html
-editor: visual
+bibliography: refs.bib
+citeproc: true
+format:
+  html:
+    toc: true
+    code-fold: true
 ---
 
 To: BST260 Teaching Team, Fall 2026\
@@ -14,6 +19,8 @@ I plan to conduct two reproducible analyses using datasets encountered in BST260
 
 ## Vignette 1: BMI and systolic blood pressure
 
+Previous population-based studies have demonstrated a positive association between body mass index (BMI) and blood pressure, including analyses of NHANES data from 2011–2012 [@Wu2017]. Furthermore, previous research has shown that the relationship between BMI and hypertension varies across age groups and that hypertension patterns differ by sex [@Chirinos2009]. These findings motivate an investigation of the association between BMI and systolic blood pressure among US adults using NHANES 2011–2012 data, comparing unadjusted estimates with estimates adjusted for age and sex.
+
 **Research question:** Among US adults aged 20 years and older in the educational NHANES 2011–2012 sample, how is BMI associated with systolic blood pressure after adjusting for age and sex?
 
 **Dataset and provenance:** I will use the `NHANES` dataset in the R package `NHANES`, derived from the US National Health and Nutrition Examination Survey conducted by the CDC's National Center for Health Statistics. I will restrict the analysis to `SurveyYr == "2011_12"`. The package supplies a resampled dataset for teaching purposes, so the analysis will not be presented as a formal nationally representative NHANES survey estimate. Source and variable documentation: <https://search.r-project.org/CRAN/refmans/NHANES/html/NHANES.html>.
@@ -24,13 +31,15 @@ I plan to conduct two reproducible analyses using datasets encountered in BST260
 
 **Outcome:** `BPSysAve`, average systolic blood pressure in mmHg, a continuous variable. Participants missing this measurement will be excluded from the primary regression and counted separately.
 
-**Confounders selected in advance:** `Age` (continuous years) and `Gender` (male/female as recorded in the dataset). Age and sex plausibly relate to both BMI and blood pressure. I will not select adjustment variables merely because they are statistically significant. Missing age or gender observations will also be excluded from the complete-case model, and I will report the number of complete cases.
+**Confounders selected in advance:** `Age` (continuous years) and `Gender` (male/female as recorded in the dataset). Age and sex relate to both BMI and blood pressure. I will not select adjustment variables merely because they are statistically significant. Missing age or gender observations will also be excluded from the complete-case model, and I will report the number of complete cases.
 
 **Planned analysis:** I will summarize age, BMI, systolic blood pressure, and sex; create a scatterplot with a fitted line; and compare an unadjusted linear regression (`BPSysAve ~ BMI`) with an adjusted model (`BPSysAve ~ BMI + Age + Gender`). I will report coefficients and confidence intervals in clinically interpretable units and inspect residual plots. Conclusions will concern association, not causation.
 
 **Anticipated limitations:** Cross-sectional data cannot establish temporal order or causality. The educational NHANES dataset does not support a full survey-design analysis, and residual confounding and complete-case selection may affect results.
 
 ## Vignette 2: Changes in state-level homicide mortality
+
+Recent research has documented substantial increases in firearm-related homicide mortality in the United States between 2018 and 2022, with the increase beginning in late 2019 [@DegliEsposti2025]. Previous research has also demonstrated considerable geographical variation in homicide mortality, suggesting that national averages may obscure important local differences [@GBD2025]. These findings motivate an investigation of changes in age-adjusted homicide mortality across US states between 2019 and 2022, accounting for stable differences between states. This analysis aims to describe geographical and temporal patterns rather than establish the causal effects of specific policies or events.
 
 **Research question:** Among US states and Washington, DC, how did age-adjusted homicide death rates change from 2019 to 2022, accounting for stable differences between states?
 

@@ -1,5 +1,5 @@
 Package: finalproject
-Title: project code and narrative
+Title: Health Patterns in Individuals and Across US States
 Version: 0.0.3
 Authors@R:
     person(given = "Kenneth",
@@ -7,14 +7,27 @@ Authors@R:
            role = c("aut", "cre"),
            email = "ken_tan@hsph.harvard.edu",
            comment = c(ORCID = "0000-0002-1825-0097"))
-Description: provide text on what your project emphasizes and 
-	accomplishes in three or more complete sentences.
+Description: This project investigates the association between body mass
+    index and systolic blood pressure among US adults using NHANES data.
+    It also examines changes in age-adjusted homicide mortality across
+    US states between 2019 and 2022. Both analyses demonstrate the
+    application of descriptive statistics, data visualization, linear
+    regression, and reproducible research to public health questions.
 Depends: R (>= 4.5.0)
-Suggests: knitr, testthat, rmarkdown, pkgdown
+Suggests:
+    NHANES,
+    dplyr,
+    ggplot2,
+    knitr,
+    testthat,
+    rmarkdown,
+    pkgdown,
+    quarto
 License: Artistic-2.0
 VignetteBuilder: quarto
 Encoding: UTF-8
-URL: https://github.com/kennethtanjianhao/finalproject
-BugReports: https://github.com/kennethtanjianhao/finalproject
+URL: https://kennethtanjianhao.github.io/finalproject/,
+    https://github.com/kennethtanjianhao/finalproject
+BugReports: https://github.com/kennethtanjianhao/finalproject/issues
 Config/roxygen2/version: 8.1.1
 Roxygen: list(markdown=TRUE)

@@ -2,9 +2,11 @@ pandoc: 3.8.3
 pkgdown: 2.2.1
 pkgdown_sha: ~
 articles:
-  instructions: instructions.html
-  stubs: stubs.html
-last_built: 2026-11-16T19:55Z
+  bmi-blood-pressure: bmi-blood-pressure.html
+  homicide-mortality: homicide-mortality.html
+  Proposal: Proposal.html
+  Untitled: Untitled.html
+last_built: 2026-12-14T17:54Z
 urls:
   reference: https://github.com/vjcitn/bst260project-template/reference
   article: https://github.com/vjcitn/bst260project-template/articles

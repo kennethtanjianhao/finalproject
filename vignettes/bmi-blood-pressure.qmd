@@ -1,0 +1,627 @@
+---
+title: "Association Between BMI and Systolic Blood Pressure Among US Adults"
+author: "Kenneth Tan"
+bibliography: refs.bib
+citeproc: true
+format:
+  html:
+    toc: true
+    code-fold: true
+    code-summary: "Show R code"
+    fig-width: 8
+    fig-height: 5
+execute:
+  warning: false
+  message: false
+editor: 
+  markdown: 
+    wrap: 72
+---
+
+```{r setup}
+#| include: false
+
+library(NHANES)
+library(dplyr)
+library(ggplot2)
+
+theme_set(theme_minimal(base_size = 13))
+
+nh11 <- NHANES |>
+  filter(SurveyYr == "2011_12", Age >= 20) |>
+  select(ID, Age, Gender, BMI, BPSysAve)
+
+df <- nh11 |>
+  filter(
+    !is.na(BMI),
+    !is.na(BPSysAve),
+    !is.na(Age),
+    !is.na(Gender)
+  )
+
+model1 <- lm(BPSysAve ~ BMI, data = df)
+
+model2 <- lm(BPSysAve ~ BMI + Age + Gender, data = df)
+
+b1 <- coef(model1)["BMI"]
+b2 <- coef(model2)["BMI"]
+
+ci1 <- confint(model1, "BMI")
+ci2 <- confint(model2, "BMI")
+```
+
+## Abstract
+
+Body mass index (BMI) is associated with blood pressure and is an
+important variable in cardiovascular health research. This study
+investigates the association between BMI and systolic blood pressure
+among adults aged 20 years and older using the educational NHANES
+2011–2012 dataset.
+
+A complete-case analysis was conducted using `r nrow(df)` observations.
+Unadjusted and adjusted linear regression models were fitted, with age
+and sex included as covariates in the adjusted model.
+
+In the unadjusted model, each additional unit of BMI was associated with
+an estimated difference in systolic blood pressure of `r round(b1, 2)`
+mmHg (95% CI: `r round(ci1[1], 2)` to `r round(ci1[2], 2)`). After
+adjustment for age and sex, the estimated difference was
+`r round(b2, 2)` mmHg (95% CI: `r round(ci2[1], 2)` to
+`r round(ci2[2], 2)`).
+
+These findings characterize the association between BMI and systolic
+blood pressure in the study sample. However, the cross-sectional study
+design does not establish causality.
+
+## 1. Introduction
+
+Elevated blood pressure is an important cardiovascular health concern.
+Understanding its association with body mass index may help characterize
+patterns of cardiovascular risk.
+
+Previous population-based studies have identified a positive association
+between BMI and blood pressure, including analyses of NHANES data
+[@Wu2017]. Furthermore, research has demonstrated that the relationship
+between BMI and hypertension varies across age groups and that
+hypertension patterns differ by sex [@Chirinos2009].
+
+These findings motivate an investigation of the association between BMI
+and systolic blood pressure, accounting for age and sex.
+
+### Research question
+
+Among US adults aged 20 years and older in the NHANES 2011–2012
+educational sample, how is BMI associated with systolic blood pressure
+after adjusting for age and sex?
+
+## 2. Methods
+
+### 2.1 Data source
+
+This analysis uses the NHANES dataset provided by the NHANES R package.
+
+The original National Health and Nutrition Examination Survey is
+conducted by the National Center for Health Statistics of the US Centers
+for Disease Control and Prevention.
+
+Data documentation:
+
+<https://cran.r-project.org/package=NHANES>
+
+Original survey documentation:
+
+<https://wwwn.cdc.gov/nchs/nhanes/>
+
+The dataset used here is a resampled version of NHANES adapted for
+educational purposes. Therefore, this analysis is not intended to
+produce nationally representative estimates using the original complex
+survey design.
+
+### 2.2 Study population and variables
+
+The study population consists of adults aged 20 years and older from the
+2011–2012 survey cycle. The unit of analysis is an individual-level
+survey observation.
+
+| Variable | Role      | Definition                                         |
+|----------|-----------|----------------------------------------------------|
+| BMI      | Exposure  | Body mass index (kg/m²), continuous                |
+| BPSysAve | Outcome   | Average systolic blood pressure (mmHg), continuous |
+| Age      | Covariate | Age in years, continuous                           |
+| Gender   | Covariate | Recorded sex, male or female                       |
+
+Age and sex were selected before examining the results because of their
+potential relationships with both BMI and blood pressure.
+
+### 2.3 Missing data
+
+Observations with missing values in any of the four analytical variables
+were excluded. Both regression models were fitted using the same
+complete-case dataset to facilitate comparison.
+
+```{r missing-data}
+missing_table <- data.frame(
+  Variable = names(nh11),
+  Missing = colSums(is.na(nh11)),
+  Percent = round(
+    colMeans(is.na(nh11)) * 100, 2
+  )
+)
+
+knitr::kable(
+  missing_table,
+  caption = "Missing observations by variable"
+)
+```
+
+```{r sample-size}
+sample_table <- data.frame(
+  Category = c(
+    "Adult observations",
+    "Excluded observations",
+    "Complete observations"
+  ),
+  N = c(
+    nrow(nh11),
+    nrow(nh11) - nrow(df),
+    nrow(df)
+  )
+)
+
+knitr::kable(
+  sample_table,
+  caption = "Selection of analytical sample"
+)
+```
+
+A total of `r nrow(nh11)` adult observations were initially identified.
+After excluding `r nrow(nh11) - nrow(df)` observations with missing
+values, `r nrow(df)` observations remained for analysis.
+
+### 2.4 Statistical analysis
+
+Descriptive statistics were calculated for age, BMI, systolic blood
+pressure, and sex.
+
+Two linear regression models were fitted:
+
+1.  Unadjusted model: systolic blood pressure as a function of BMI.
+2.  Adjusted model: systolic blood pressure as a function of BMI, age,
+    and sex.
+
+The regression coefficients represent differences in expected systolic
+blood pressure associated with a one-unit difference in BMI.
+
+Conventional model-based 95% confidence intervals were calculated. A
+nested-model F-test was used to compare the two regression models, and
+residual plots were examined to assess model assumptions.
+
+## 3. Results
+
+### 3.1 Descriptive statistics
+
+A reusable function was developed to calculate descriptive statistics.
+The same function can be applied to the entire analytical sample or
+different subsets of the data.
+
+```{r descriptive-function}
+describe <- function(data) {
+
+  variables <- data[c("Age", "BMI", "BPSysAve")]
+
+  data.frame(
+    Variable = names(variables),
+    N = sapply(variables, length),
+    Mean = sapply(variables, mean),
+    SD = sapply(variables, sd),
+    Median = sapply(variables, median),
+    Minimum = sapply(variables, min),
+    Maximum = sapply(variables, max)
+  )
+}
+```
+
+```{r descriptive-statistics}
+descriptive_table <- describe(df)
+
+knitr::kable(
+  descriptive_table,
+  digits = 2,
+  row.names = FALSE,
+  caption = "Descriptive statistics of continuous variables"
+)
+```
+
+```{r sex-distribution}
+sex_table <- df |>
+  count(Gender) |>
+  mutate(
+    Percentage = round(n / sum(n) * 100, 2)
+  )
+
+knitr::kable(
+  sex_table,
+  caption = "Distribution of observations by recorded sex"
+)
+```
+
+The mean age of the analytical sample was `r round(mean(df$Age), 1)`
+years. The mean BMI was `r round(mean(df$BMI), 1)` kg/m², and the mean
+systolic blood pressure was `r round(mean(df$BPSysAve), 1)` mmHg.
+
+### 3.2 Descriptive statistics by sex
+
+The descriptive function was subsequently applied to male and female
+observations separately.
+
+```{r descriptive-by-sex}
+descriptive_by_sex <- bind_rows(
+  lapply(split(df, df$Gender), describe),
+  .id = "Gender"
+)
+
+knitr::kable(
+  descriptive_by_sex,
+  digits = 2,
+  row.names = FALSE,
+  caption = "Descriptive statistics stratified by sex"
+)
+```
+
+Stratifying the descriptive statistics by sex allows differences in age,
+BMI, and systolic blood pressure to be examined between the two groups.
+This provides additional context for including sex as a covariate in the
+regression analysis.
+
+### 3.3 Distribution of BMI
+
+```{r bmi-distribution}
+ggplot(df, aes(x = BMI)) +
+  geom_histogram(
+    binwidth = 2,
+    fill = "steelblue",
+    color = "white"
+  ) +
+  labs(
+    title = "Distribution of BMI among adults",
+    x = "BMI (kg/m²)",
+    y = "Number of observations"
+  )
+```
+
+The histogram illustrates the distribution of BMI in the analytical
+sample and allows the spread, symmetry, and presence of extreme
+observations to be examined.
+
+### 3.4 Distribution of systolic blood pressure
+
+```{r sbp-distribution}
+ggplot(df, aes(x = BPSysAve)) +
+  geom_histogram(
+    binwidth = 5,
+    fill = "steelblue",
+    color = "white"
+  ) +
+  labs(
+    title = "Distribution of systolic blood pressure",
+    x = "Systolic blood pressure (mmHg)",
+    y = "Number of observations"
+  )
+```
+
+The distribution illustrates the variability in systolic blood pressure
+among adults in the analytical sample.
+
+### 3.5 Relationship between BMI and blood pressure
+
+```{r bmi-sbp-scatter}
+ggplot(df, aes(x = BMI, y = BPSysAve)) +
+  geom_point(
+    alpha = 0.15,
+    color = "steelblue"
+  ) +
+  geom_smooth(
+    method = "lm",
+    formula = y ~ x,
+    color = "darkred",
+    se = TRUE
+  ) +
+  labs(
+    title = "Association between BMI and systolic blood pressure",
+    x = "BMI (kg/m²)",
+    y = "Systolic blood pressure (mmHg)"
+  )
+```
+
+The fitted regression line illustrates the average relationship between
+BMI and systolic blood pressure. Individual observations vary around the
+fitted line, indicating that BMI alone does not explain all variation in
+blood pressure.
+
+### 3.6 Relationship stratified by sex
+
+```{r stratified-scatter}
+ggplot(
+  df,
+  aes(x = BMI, y = BPSysAve, color = Gender)
+) +
+  geom_point(alpha = 0.15) +
+  geom_smooth(
+    method = "lm",
+    formula = y ~ x,
+    se = TRUE
+  ) +
+  facet_wrap(~ Gender) +
+  labs(
+    title = "BMI and systolic blood pressure by sex",
+    x = "BMI (kg/m²)",
+    y = "Systolic blood pressure (mmHg)",
+    color = "Sex"
+  ) +
+  theme(legend.position = "none")
+```
+
+Stratifying the visualization by sex allows the relationship between BMI
+and systolic blood pressure to be examined separately for males and
+females.
+
+### 3.7 Unadjusted linear regression
+
+```{r unadjusted-regression}
+model1 <- lm(BPSysAve ~ BMI, data = df)
+
+summary(model1)
+
+confint(model1)
+```
+
+In the unadjusted model, each additional unit of BMI was associated with
+an estimated difference of `r round(b1, 2)` mmHg in average systolic
+blood pressure (95% CI: `r round(ci1[1], 2)` to `r round(ci1[2], 2)`).
+
+This estimate does not account for differences in age or sex.
+
+### 3.8 Adjusted linear regression
+
+```{r adjusted-regression}
+model2 <- lm(
+  BPSysAve ~ BMI + Age + Gender,
+  data = df
+)
+
+summary(model2)
+
+confint(model2)
+```
+
+After adjustment for age and sex, each additional unit of BMI was
+associated with an estimated difference of `r round(b2, 2)` mmHg in
+average systolic blood pressure (95% CI: `r round(ci2[1], 2)` to
+`r round(ci2[2], 2)`).
+
+This corresponds to an estimated difference of `r round(b2 * 5, 2)` mmHg
+for a five-unit difference in BMI (95% CI: `r round(ci2[1] * 5, 2)` to
+`r round(ci2[2] * 5, 2)`), holding age and sex constant.
+
+The p-value for the adjusted BMI coefficient is
+`r format.pval(summary(model2)$coefficients["BMI", "Pr(>|t|)"], digits = 3)`.
+
+### 3.9 Comparison of regression models
+
+```{r model-comparison}
+results <- data.frame(
+  Model = c(
+    "Unadjusted",
+    "Adjusted for age and sex"
+  ),
+  Estimate = c(b1, b2),
+  Lower_95 = c(ci1[1], ci2[1]),
+  Upper_95 = c(ci1[2], ci2[2]),
+  R_squared = c(
+    summary(model1)$r.squared,
+    summary(model2)$r.squared
+  )
+)
+
+knitr::kable(
+  results,
+  digits = 3,
+  caption = "Comparison of unadjusted and adjusted BMI coefficients"
+)
+```
+
+```{r coefficient-plot}
+ggplot(results, aes(x = Model, y = Estimate)) +
+  geom_hline(
+    yintercept = 0,
+    linetype = "dashed",
+    color = "gray50"
+  ) +
+  geom_point(
+    size = 4,
+    color = "steelblue"
+  ) +
+  geom_errorbar(
+    aes(
+      ymin = Lower_95,
+      ymax = Upper_95
+    ),
+    width = 0.15,
+    color = "steelblue"
+  ) +
+  coord_flip() +
+  labs(
+    title = "Association between BMI and systolic blood pressure",
+    subtitle = "Unadjusted and adjusted estimates with 95% confidence intervals",
+    x = NULL,
+    y = "Difference in systolic BP per unit of BMI (mmHg)"
+  )
+```
+
+The estimated BMI coefficient changed from `r round(b1, 2)` mmHg in the
+unadjusted model to `r round(b2, 2)` mmHg in the adjusted model.
+
+Comparing these estimates demonstrates how accounting for age and sex
+influences the estimated association between BMI and systolic blood
+pressure. A change in the coefficient may be consistent with
+confounding, although it does not establish the absence of other sources
+of bias.
+
+### 3.10 Model fit
+
+```{r nested-model-comparison}
+anova(model1, model2)
+```
+
+```{r model-fit}
+fit_table <- data.frame(
+  Model = c("Unadjusted", "Adjusted"),
+  R_squared = c(
+    summary(model1)$r.squared,
+    summary(model2)$r.squared
+  ),
+  Residual_SD = c(
+    summary(model1)$sigma,
+    summary(model2)$sigma
+  )
+)
+
+knitr::kable(
+  fit_table,
+  digits = 3,
+  caption = "Comparison of regression model fit"
+)
+```
+
+The unadjusted model explained approximately
+`r round(summary(model1)$r.squared * 100, 1)`% of the observed variation
+in systolic blood pressure, compared with
+`r round(summary(model2)$r.squared * 100, 1)`% in the adjusted model.
+
+The nested-model F-test evaluates whether including age and sex improves
+model fit beyond BMI alone, under the conventional linear regression
+assumptions.
+
+### 3.11 Regression diagnostics
+
+```{r regression-diagnostics}
+#| fig-width: 9
+#| fig-height: 7
+
+par(mfrow = c(2, 2))
+
+plot(model2)
+
+par(mfrow = c(1, 1))
+```
+
+The diagnostic plots provide information about the assumptions of the
+adjusted linear regression model.
+
+The residuals-versus-fitted plot is used to assess linearity. The Q-Q
+plot evaluates approximate residual normality, while the scale-location
+plot helps assess whether residual variance is approximately constant.
+
+The residuals-versus-leverage plot helps identify potentially
+influential observations.
+
+These assumptions should be considered when interpreting the regression
+estimates and confidence intervals.
+
+## 4. Discussion
+
+This study examined the association between BMI and systolic blood
+pressure among adults using the NHANES 2011–2012 educational dataset.
+
+After accounting for age and sex, each additional unit of BMI was
+associated with an estimated difference of `r round(b2, 2)` mmHg in
+average systolic blood pressure.
+
+For a five-unit difference in BMI, this corresponds to an estimated
+difference of `r round(b2 * 5, 2)` mmHg, holding age and sex constant.
+
+The comparison between the unadjusted and adjusted regression models
+illustrates the importance of considering relevant covariates when
+investigating epidemiological associations.
+
+Previous studies have documented positive associations between BMI and
+blood pressure across different populations [@Wu2017]. Research has also
+highlighted the importance of age and sex in understanding
+obesity-related hypertension [@Chirinos2009].
+
+The present analysis illustrates how descriptive statistics, data
+visualization, and multivariable linear regression can be combined to
+investigate an epidemiological research question using publicly
+available data.
+
+### 4.1 Limitations
+
+There are several limitations to this analysis.
+
+First, NHANES is cross-sectional, meaning that exposure and outcome
+measurements are obtained within the same survey period. Therefore,
+temporal relationships and causality cannot be established.
+
+Second, although age and sex were included in the adjusted model, other
+potentially important variables, such as physical activity, dietary
+intake, smoking, and antihypertensive medication use, were not included.
+Residual confounding may therefore remain.
+
+Third, complete-case analysis may introduce selection bias if missing
+observations differ systematically from included observations.
+
+Fourth, the NHANES R package provides a resampled dataset for
+educational purposes. The analytical dataset contains `r nrow(df)`
+observations and `r n_distinct(df$ID)` distinct participant IDs.
+
+Repeated participant IDs may introduce dependence between observations.
+The conventional regression confidence intervals do not account for this
+dependence or the original complex survey design. Consequently, these
+findings should not be interpreted as nationally representative
+estimates or definitive population-level statistical inference.
+
+Finally, the linear regression model assumes a linear relationship
+between BMI and systolic blood pressure, as well as a common BMI slope
+across age and sex groups.
+
+### 4.2 Future directions
+
+Future analyses could investigate whether the association between BMI
+and systolic blood pressure differs across age groups or between males
+and females.
+
+Nonlinear regression methods, such as spline models, could also be
+considered to determine whether the association changes across different
+BMI ranges.
+
+An analysis using the original NHANES survey data and appropriate survey
+weights would allow more appropriate population-level estimates.
+
+## 5. Conclusion
+
+This analysis estimated the relationship between BMI and systolic blood
+pressure in the educational NHANES 2011–2012 adult sample.
+
+The adjusted regression coefficient was `r round(b2, 2)` mmHg per unit
+of BMI, with a 95% confidence interval from `r round(ci2[1], 2)` to
+`r round(ci2[2], 2)` mmHg.
+
+The comparison of unadjusted and adjusted regression models demonstrates
+how epidemiological reasoning and statistical modeling can be combined
+to investigate public health questions.
+
+Further research using the original survey data, appropriate
+survey-design methods, and additional covariates would provide a more
+comprehensive assessment of the relationship between BMI and systolic
+blood pressure.
+
+## Acknowledgment of AI assistance
+
+OpenAI ChatGPT was used to assist with organizing the Quarto vignette,
+drafting R code, identifying relevant literature, and structuring the
+statistical interpretation.
+
+## References
+
+::: {#refs}
+:::
